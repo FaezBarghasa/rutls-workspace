@@ -10,7 +10,7 @@ members = [
 # BoringSSL bindings
 # Note: If you get bindgen errors, try: BORING_BSSL_PATH=/path/to/prebuilt cargo build
 # Or set: LIBCLANG_PATH to your clang installation
-boring = { version = "4.9", optional = true }
+boring = "4.9"
 
 # Core dependencies
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "net"] }

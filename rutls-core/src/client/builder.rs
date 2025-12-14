@@ -3,7 +3,7 @@
 use super::config::ClientConfig;
 use crate::spec::ClientHelloSpec;
 use rustls::crypto::CryptoProvider;
-use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
+use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use rustls::RootCertStore;
 use std::sync::Arc;
 
@@ -103,13 +103,17 @@ impl ConfigBuilder {
     /// Build the final ClientConfig
     pub fn build(self) -> Result<ClientConfig, ConfigError> {
         // Get or create crypto provider
-        let provider = self.provider.unwrap_or_else(|| {
-            // Use the default rustls provider if none specified
-            // In practice, users should use boring-rustls-provider
-            rustls::crypto::CryptoProvider::get_default()
-                .map(Arc::clone)
-                .unwrap_or_else(|| Arc::new(rustls::crypto::ring::default_provider()))
-        });
+        let provider = match self.provider {
+            Some(p) => p,
+            None => {
+                // Try to get the default provider if one has been installed
+                rustls::crypto::CryptoProvider::get_default()
+                    .map(Arc::clone)
+                    .ok_or(ConfigError::RustlsError(
+                        "No crypto provider configured. Either call with_provider() or install a default provider.".into()
+                    ))?
+            }
+        };
 
         // Build root store
         let root_store = self.root_store.ok_or(ConfigError::NoRootStore)?;

@@ -27,26 +27,26 @@
 //!     .with_no_client_auth();
 //! ```
 
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 mod aead;
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 mod hash;
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 mod hmac;
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 mod hpke;
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 mod kx;
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 mod sign;
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 mod verify;
 
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 pub mod cipher;
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 pub mod tls12;
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 pub mod tls13;
 
 use once_cell::sync::Lazy;
@@ -60,7 +60,7 @@ use std::sync::Arc;
 /// - TLS 1.2 cipher suites with ECDHE key exchange
 /// - X25519 and P-256 key exchange groups
 /// - RSA and ECDSA signature algorithms
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 pub fn provider() -> Arc<CryptoProvider> {
     Arc::new(CryptoProvider {
         cipher_suites: cipher::DEFAULT_CIPHER_SUITES.to_vec(),
@@ -72,13 +72,13 @@ pub fn provider() -> Arc<CryptoProvider> {
 }
 
 /// Returns the default ring-based CryptoProvider
-#[cfg(all(not(feature = "boring"), feature = "ring-backend"))]
+#[cfg(all(not(feature = "boring-backend"), feature = "ring-backend"))]
 pub fn provider() -> Arc<CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
 
 /// Returns a `CryptoProvider` with only TLS 1.3 cipher suites.
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 pub fn tls13_provider() -> Arc<CryptoProvider> {
     Arc::new(CryptoProvider {
         cipher_suites: cipher::TLS13_CIPHER_SUITES.to_vec(),
@@ -89,7 +89,7 @@ pub fn tls13_provider() -> Arc<CryptoProvider> {
     })
 }
 
-#[cfg(all(not(feature = "boring"), feature = "ring-backend"))]
+#[cfg(all(not(feature = "boring-backend"), feature = "ring-backend"))]
 pub fn tls13_provider() -> Arc<CryptoProvider> {
     let ring_provider = rustls::crypto::ring::default_provider();
     let tls13_suites: Vec<_> = ring_provider
@@ -109,11 +109,11 @@ pub fn tls13_provider() -> Arc<CryptoProvider> {
 pub static DEFAULT_PROVIDER: Lazy<Arc<CryptoProvider>> = Lazy::new(provider);
 
 /// Secure random number generator using BoringSSL's RAND_bytes.
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 #[derive(Debug)]
 pub struct BoringSecureRandom;
 
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 impl rustls::crypto::SecureRandom for BoringSecureRandom {
     fn fill(&self, buf: &mut [u8]) -> Result<(), rustls::crypto::GetRandomFailed> {
         boring::rand::rand_bytes(buf).map_err(|_| rustls::crypto::GetRandomFailed)
@@ -121,11 +121,11 @@ impl rustls::crypto::SecureRandom for BoringSecureRandom {
 }
 
 /// Key provider that can load private keys for signing.
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 #[derive(Debug)]
 pub struct BoringKeyProvider;
 
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 impl rustls::crypto::KeyProvider for BoringKeyProvider {
     fn load_private_key(
         &self,
@@ -136,22 +136,22 @@ impl rustls::crypto::KeyProvider for BoringKeyProvider {
 }
 
 // Re-exports for convenience
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 pub use aead::{Aes128Gcm, Aes256Gcm, ChaCha20Poly1305};
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 pub use hash::{Sha256, Sha384, Sha512};
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 pub use kx::{SECP256R1, SECP384R1, X25519};
-#[cfg(feature = "boring")]
+#[cfg(feature = "boring-backend")]
 pub use sign::{EcdsaSigningKey, RsaSigningKey};
 
 /// Returns the name of the active crypto backend
 pub fn backend_name() -> &'static str {
-    #[cfg(feature = "boring")]
+    #[cfg(feature = "boring-backend")]
     {
         "BoringSSL"
     }
-    #[cfg(all(not(feature = "boring"), feature = "ring-backend"))]
+    #[cfg(all(not(feature = "boring-backend"), feature = "ring-backend"))]
     {
         "ring"
     }

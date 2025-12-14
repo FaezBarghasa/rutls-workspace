@@ -4,6 +4,7 @@
     <content url="file://$MODULE_DIR$">
       <sourceFolder url="file://$MODULE_DIR$/boring-rustls-provider/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/rutls-core/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/rutls/examples" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/rutls/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/src" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/target" />

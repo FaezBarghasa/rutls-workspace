@@ -79,7 +79,7 @@ impl RutlsConnector {
     pub fn connect<S>(
         &self,
         server_name: &str,
-        stream: S,
+        _stream: S,
     ) -> Result<rustls::ClientConnection, ConnectorError>
     where
         S: Read + Write,

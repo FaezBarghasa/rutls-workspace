@@ -12,7 +12,7 @@ categories = ["cryptography", "network-programming"]
 [features]
 default = ["ring-backend"]
 # Use BoringSSL backend (requires libclang for bindgen)
-boring-backend = ["boring"]
+boring-backend = ["dep:boring"]
 # Use ring backend as fallback (compatible with most systems)
 ring-backend = ["rustls/ring"]
 tls12 = []
@@ -20,7 +20,7 @@ tls13 = []
 fips = ["boring?/fips"]
 
 [dependencies]
-boring = { workspace = true, optional = true }
+boring = { version = "4.9", optional = true }
 rustls = { workspace = true }
 rustls-pki-types = { workspace = true }
 zeroize = { workspace = true }

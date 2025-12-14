@@ -65,7 +65,12 @@ pub fn default_provider() -> std::sync::Arc<rustls::crypto::CryptoProvider> {
 
 /// Install the BoringSSL provider as the default for the process
 pub fn install_default_provider() -> Result<(), std::sync::Arc<rustls::crypto::CryptoProvider>> {
-    rustls::crypto::CryptoProvider::install_default(boring_rustls_provider::provider())
+    let provider = boring_rustls_provider::provider();
+    // Unwrap Arc since install_default takes ownership
+    match std::sync::Arc::try_unwrap(provider) {
+        Ok(p) => rustls::crypto::CryptoProvider::install_default(p),
+        Err(arc) => Err(arc),
+    }
 }
 
 #[cfg(test)]

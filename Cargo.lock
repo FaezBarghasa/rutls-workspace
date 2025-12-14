@@ -464,6 +464,7 @@ dependencies = [
  "aws-lc-rs",
  "log",
  "once_cell",
+ "ring",
  "rustls-pki-types",
  "rustls-webpki",
  "subtle",
@@ -509,7 +510,6 @@ dependencies = [
 name = "rutls-core"
 version = "0.23.0"
 dependencies = [
- "boring",
  "log",
  "rand",
  "rustls",

@@ -3,7 +3,6 @@
 //! This module defines the structures used to specify custom TLS fingerprints,
 //! allowing fine-grained control over ClientHello construction.
 
-use crate::grease::GreaseValue;
 
 /// TLS Extension identifier
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
