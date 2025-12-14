@@ -49,6 +49,9 @@ pub use rutls_core::{
     ClientConfig, ClientConnection, ClientHelloSpec, ConfigBuilder, ExtensionId, GreaseStyle,
 };
 
+// Re-export spec types for convenience
+pub use rutls_core::spec::NamedGroup;
+
 // Re-export crypto provider
 pub use boring_rustls_provider::provider as boring_provider;
 
