@@ -14,7 +14,7 @@ use rutls_core::spec::{ClientHelloSpec, ExtensionId, GreaseStyle, NamedGroup};
 /// This creates a unique fingerprint for each call by:
 /// - Shuffling cipher suite order
 /// - Randomizing extension order (while keeping some fixed)
-/// - Adding padding if needed to reach 512 bytes
+/// - Adding padding if needed to reach a random target length
 /// - Using random GREASE values
 ///
 /// This is useful for evading fingerprint-based blocking that relies
@@ -22,7 +22,19 @@ use rutls_core::spec::{ClientHelloSpec, ExtensionId, GreaseStyle, NamedGroup};
 pub fn randomized() -> ClientHelloSpec {
     let mut rng = rand::thread_rng();
 
-    // Build a pool of cipher suites and shuffle them
+    // Generate 2 random GREASE values
+    let grease_values = vec![
+        rutls_core::grease::GREASE_VALUES
+            .choose(&mut rng)
+            .copied()
+            .unwrap(),
+        rutls_core::grease::GREASE_VALUES
+            .choose(&mut rng)
+            .copied()
+            .unwrap(),
+    ];
+
+    // Build cipher suite pool and shuffle
     let mut ciphers = vec![
         cipher_suites::TLS_AES_128_GCM_SHA256,
         cipher_suites::TLS_AES_256_GCM_SHA384,
@@ -36,37 +48,38 @@ pub fn randomized() -> ClientHelloSpec {
     ];
     ciphers.shuffle(&mut rng);
 
-    // Add a GREASE value at the beginning
-    let grease_cipher = *rutls_core::grease::GREASE_VALUES.choose(&mut rng).unwrap();
-    ciphers.insert(0, grease_cipher);
+    // Insert GREASE at the beginning
+    ciphers.insert(0, grease_values[0]);
 
-    // Fixed extensions that must appear in specific positions
+    // Shuffleable extensions pool
+    let mut shuffleable = vec![
+        ExtensionId::ApplicationLayerProtocolNegotiation,
+        ExtensionId::StatusRequest,
+        ExtensionId::SignedCertificateTimestamp,
+        ExtensionId::SessionTicket,
+        ExtensionId::ExtendedMasterSecret,
+        ExtensionId::RenegotiationInfo,
+    ];
+    shuffleable.shuffle(&mut rng);
+
+    // Build extension list with fixed positions
     let mut extensions = vec![
         ExtensionId::Grease,     // GREASE at start
         ExtensionId::ServerName, // SNI must be early
     ];
 
-    // Shuffleable extensions
-    let mut shuffleable = vec![
-        ExtensionId::ExtendedMasterSecret,
-        ExtensionId::RenegotiationInfo,
-        ExtensionId::SupportedGroups,
-        ExtensionId::EcPointFormats,
-        ExtensionId::SessionTicket,
-        ExtensionId::ApplicationLayerProtocolNegotiation,
-        ExtensionId::StatusRequest,
-        ExtensionId::SignedCertificateTimestamp,
-        ExtensionId::SignatureAlgorithms,
-    ];
-    shuffleable.shuffle(&mut rng);
+    // Add shuffled extensions
     extensions.extend(shuffleable);
 
     // Add required late extensions
+    extensions.push(ExtensionId::SupportedGroups);
+    extensions.push(ExtensionId::EcPointFormats);
+    extensions.push(ExtensionId::SignatureAlgorithms);
     extensions.push(ExtensionId::KeyShare);
     extensions.push(ExtensionId::PskKeyExchangeModes);
     extensions.push(ExtensionId::SupportedVersions);
 
-    // Randomly decide whether to add optional extensions
+    // Randomly add optional extensions
     if rng.gen_bool(0.7) {
         extensions.push(ExtensionId::CompressCertificate);
     }
@@ -74,17 +87,17 @@ pub fn randomized() -> ClientHelloSpec {
     // Add another GREASE before padding
     extensions.push(ExtensionId::Grease);
 
-    // Always add padding to reach ~512 bytes
+    // Always add padding last
     extensions.push(ExtensionId::Padding);
 
-    // Randomize supported groups order
+    // Randomize supported groups order (keep GREASE first)
     let mut groups = vec![
         NamedGroup::Grease,
         NamedGroup::X25519,
         NamedGroup::Secp256r1,
         NamedGroup::Secp384r1,
     ];
-    // Keep GREASE first, shuffle the rest
+    // Shuffle non-GREASE groups
     let mut rest = groups.split_off(1);
     rest.shuffle(&mut rng);
     groups.extend(rest);
@@ -108,9 +121,11 @@ pub fn randomized() -> ClientHelloSpec {
         alpn.reverse();
     }
 
-    // Random supported versions order (but keep TLS 1.3 first)
-    let grease_version = *rutls_core::grease::GREASE_VALUES.choose(&mut rng).unwrap();
-    let supported_versions = vec![grease_version, versions::TLS13, versions::TLS12];
+    // Random supported versions with GREASE
+    let supported_versions = vec![grease_values[1], versions::TLS13, versions::TLS12];
+
+    // Random target length between 512 and 1400 (avoids 2^N sizes)
+    let padding_target = rng.gen_range(512..=1400);
 
     ClientHelloSpec {
         tls_vers_min: versions::TLS10,
@@ -133,7 +148,7 @@ pub fn randomized() -> ClientHelloSpec {
             None
         },
         session_ticket: None,
-        padding_target: Some(512), // Target 512 bytes
+        padding_target: Some(padding_target),
     }
 }
 
@@ -182,5 +197,20 @@ mod tests {
 
         // Should have GREASE in supported groups
         assert!(spec.supported_groups.contains(&NamedGroup::Grease));
+
+        // Should have GREASE cipher (first one)
+        assert!(rutls_core::grease::is_grease(spec.cipher_suites[0]));
+    }
+
+    #[test]
+    fn test_randomized_padding_target() {
+        let spec = randomized();
+
+        // Should have a padding target
+        assert!(spec.padding_target.is_some());
+
+        // Should be in reasonable range
+        let target = spec.padding_target.unwrap();
+        assert!(target >= 512 && target <= 1400);
     }
 }

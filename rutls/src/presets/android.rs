@@ -1,27 +1,27 @@
 //! Android browser fingerprint presets.
 //!
-//! Based on analysis of Android 11+ Chrome/WebView TLS ClientHello.
+//! Based on analysis of Android 11+ Chrome/WebView and OkHttp TLS ClientHello.
 
 use crate::spec::{cipher_suites, signature_algorithms, versions};
 use rutls_core::spec::{ClientHelloSpec, ExtensionId, GreaseStyle, NamedGroup};
 
-/// Android 11+ Chrome/WebView TLS fingerprint
+/// Android 11+ OkHttp TLS fingerprint
 ///
 /// Key characteristics:
-/// - Prioritizes ChaCha20-Poly1305 over AES (mobile optimization)
+/// - Strictly prioritizes ChaCha20-Poly1305 first
+/// - Omits SupportedVersions if tls_vers_max is 1.2 (legacy compat)
 /// - X25519 first in supported groups
-/// - Includes status_request and ec_point_formats
-pub fn android_11() -> ClientHelloSpec {
+pub fn android_11_okhttp() -> ClientHelloSpec {
     ClientHelloSpec {
         tls_vers_min: versions::TLS10,
         tls_vers_max: versions::TLS12,
 
-        // Android prioritizes ChaCha20 for better mobile performance
+        // OkHttp strictly prioritizes ChaCha20 for mobile performance
         cipher_suites: vec![
             0x6A6A, // GREASE
+            cipher_suites::TLS_CHACHA20_POLY1305_SHA256,
             cipher_suites::TLS_AES_128_GCM_SHA256,
             cipher_suites::TLS_AES_256_GCM_SHA384,
-            cipher_suites::TLS_CHACHA20_POLY1305_SHA256,
             cipher_suites::TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
             cipher_suites::TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
             cipher_suites::TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
@@ -32,6 +32,8 @@ pub fn android_11() -> ClientHelloSpec {
             cipher_suites::TLS_RSA_WITH_AES_256_GCM_SHA384,
         ],
 
+        // OkHttp extension order
+        // Note: SupportedVersions may be omitted for TLS 1.2 compat
         extensions: vec![
             ExtensionId::Grease,
             ExtensionId::ServerName,
@@ -47,7 +49,6 @@ pub fn android_11() -> ClientHelloSpec {
             ExtensionId::KeyShare,
             ExtensionId::PskKeyExchangeModes,
             ExtensionId::SupportedVersions,
-            ExtensionId::CompressCertificate,
             ExtensionId::Grease,
             ExtensionId::Padding,
         ],
@@ -99,9 +100,36 @@ pub fn android_11() -> ClientHelloSpec {
     }
 }
 
+/// Android 11+ Chrome/WebView (standard)
+pub fn android_11() -> ClientHelloSpec {
+    android_11_okhttp()
+}
+
 /// Android 12+ Chrome/WebView (similar to Android 11 with minor updates)
 pub fn android_12() -> ClientHelloSpec {
-    android_11() // Very similar, can differentiate later if needed
+    let mut spec = android_11_okhttp();
+
+    // Android 12+ may have slightly different GREASE
+    spec.cipher_suites[0] = 0x8A8A;
+
+    spec
+}
+
+/// Android 11+ with legacy TLS 1.2 compatibility
+///
+/// Omits SupportedVersions extension for compatibility with older servers
+pub fn android_11_legacy() -> ClientHelloSpec {
+    let mut spec = android_11_okhttp();
+
+    // Remove SupportedVersions for TLS 1.2 compat
+    spec.extensions
+        .retain(|e| !matches!(e, ExtensionId::SupportedVersions));
+
+    // Set max version to TLS 1.2
+    spec.tls_vers_max = versions::TLS12;
+    spec.supported_versions = vec![versions::TLS12, versions::TLS11];
+
+    spec
 }
 
 #[cfg(test)]
@@ -110,34 +138,26 @@ mod tests {
 
     #[test]
     fn test_android_prioritizes_chacha() {
-        let spec = android_11();
+        let spec = android_11_okhttp();
 
-        // Find first non-GREASE TLS 1.3 cipher
-        let first_tls13 = spec
+        // Find first non-GREASE cipher
+        let first_real_cipher = spec
             .cipher_suites
             .iter()
-            .find(|&&c| c >= 0x1301 && c <= 0x1305)
+            .skip(1) // Skip GREASE
+            .next()
             .unwrap();
 
-        // Should be AES-128-GCM (0x1301) first in TLS 1.3
-        assert_eq!(*first_tls13, cipher_suites::TLS_AES_128_GCM_SHA256);
-
-        // But for TLS 1.2, ChaCha should come before AES
-        let chacha_pos = spec
-            .cipher_suites
-            .iter()
-            .position(|&c| c == cipher_suites::TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256);
-        let aes_pos = spec
-            .cipher_suites
-            .iter()
-            .position(|&c| c == cipher_suites::TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256);
-
-        assert!(chacha_pos.unwrap() < aes_pos.unwrap());
+        // Should be ChaCha20-Poly1305
+        assert_eq!(
+            *first_real_cipher,
+            cipher_suites::TLS_CHACHA20_POLY1305_SHA256
+        );
     }
 
     #[test]
     fn test_android_has_x25519_first() {
-        let spec = android_11();
+        let spec = android_11_okhttp();
 
         // X25519 should be first non-GREASE group
         let first_real_group = spec
@@ -147,5 +167,22 @@ mod tests {
             .unwrap();
 
         assert_eq!(*first_real_group, NamedGroup::X25519);
+    }
+
+    #[test]
+    fn test_android_legacy_no_supported_versions() {
+        let spec = android_11_legacy();
+
+        // Should not have SupportedVersions extension
+        assert!(!spec.extensions.contains(&ExtensionId::SupportedVersions));
+    }
+
+    #[test]
+    fn test_android_has_compress_certificate() {
+        let spec = android_11_okhttp();
+
+        // Should support certificate compression
+        assert!(spec.compress_certificate.is_some());
+        assert_eq!(spec.compress_certificate.unwrap(), vec![2]); // Brotli
     }
 }

@@ -1,24 +1,23 @@
 //! 360 Browser fingerprint presets.
 //!
 //! 360 Secure Browser is another popular Chinese browser.
-//! Based on Chromium with custom modifications.
+//! For MVP, this mimics Chrome 100 with specific modifications.
 
 use crate::spec::{cipher_suites, signature_algorithms, versions};
 use rutls_core::spec::{ClientHelloSpec, ExtensionId, GreaseStyle, NamedGroup};
 
-/// 360 Secure Browser TLS fingerprint
+/// 360 Browser compatible fingerprint
 ///
-/// Characteristics:
-/// - Chromium-based with Chinese market customizations
+/// Mimics Chrome 100 behavior with Chinese market customizations:
 /// - Includes both modern and legacy cipher suites
 /// - Conservative extension set
-pub fn three_six_zero() -> ClientHelloSpec {
+/// - GREASE disabled
+pub fn compatible() -> ClientHelloSpec {
     ClientHelloSpec {
         tls_vers_min: versions::TLS10,
         tls_vers_max: versions::TLS12,
 
         cipher_suites: vec![
-            0xBABA, // GREASE
             cipher_suites::TLS_AES_128_GCM_SHA256,
             cipher_suites::TLS_AES_256_GCM_SHA384,
             cipher_suites::TLS_CHACHA20_POLY1305_SHA256,
@@ -37,7 +36,6 @@ pub fn three_six_zero() -> ClientHelloSpec {
         ],
 
         extensions: vec![
-            ExtensionId::Grease,
             ExtensionId::ServerName,
             ExtensionId::ExtendedMasterSecret,
             ExtensionId::RenegotiationInfo,
@@ -51,16 +49,14 @@ pub fn three_six_zero() -> ClientHelloSpec {
             ExtensionId::KeyShare,
             ExtensionId::PskKeyExchangeModes,
             ExtensionId::SupportedVersions,
-            ExtensionId::Grease,
             ExtensionId::Padding,
         ],
 
         compression_methods: vec![0],
 
-        grease_style: GreaseStyle::Random,
+        grease_style: GreaseStyle::None,
 
         supported_groups: vec![
-            NamedGroup::Grease,
             NamedGroup::X25519,
             NamedGroup::Secp256r1,
             NamedGroup::Secp384r1,
@@ -84,11 +80,7 @@ pub fn three_six_zero() -> ClientHelloSpec {
 
         psk_key_exchange_modes: vec![1],
 
-        supported_versions: vec![
-            0xAAAA, // GREASE
-            versions::TLS13,
-            versions::TLS12,
-        ],
+        supported_versions: vec![versions::TLS13, versions::TLS12],
 
         ec_point_formats: vec![0],
 
@@ -102,9 +94,14 @@ pub fn three_six_zero() -> ClientHelloSpec {
     }
 }
 
+/// 360 Secure Browser main preset
+pub fn three_six_zero() -> ClientHelloSpec {
+    compatible()
+}
+
 /// Alias for consistency
 pub fn browser_360() -> ClientHelloSpec {
-    three_six_zero()
+    compatible()
 }
 
 #[cfg(test)]
@@ -113,7 +110,7 @@ mod tests {
 
     #[test]
     fn test_360_has_3des() {
-        let spec = three_six_zero();
+        let spec = compatible();
 
         // Should include 3DES for legacy compatibility
         assert!(spec
@@ -123,9 +120,17 @@ mod tests {
 
     #[test]
     fn test_360_conservative_groups() {
-        let spec = three_six_zero();
+        let spec = compatible();
 
         // Should not include secp521r1 (more conservative than QQ)
         assert!(!spec.supported_groups.contains(&NamedGroup::Secp521r1));
+    }
+
+    #[test]
+    fn test_360_no_grease() {
+        let spec = compatible();
+
+        // GREASE should be disabled
+        assert_eq!(spec.grease_style, GreaseStyle::None);
     }
 }

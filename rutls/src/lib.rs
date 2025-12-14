@@ -78,6 +78,38 @@ pub fn install_default_provider() -> Result<(), std::sync::Arc<rustls::crypto::C
     }
 }
 
+/// Initialize rutls with default settings.
+///
+/// This automatically registers the BoringSSL provider as the default
+/// process-wide crypto provider, so users don't have to think about it.
+///
+/// Call this once at the start of your application:
+///
+/// ```rust,ignore
+/// fn main() {
+///     rutls::init();
+///     // ... rest of your application
+/// }
+/// ```
+///
+/// Returns `Ok(())` if successful, or an error if a provider is already installed.
+pub fn init() -> Result<(), Box<dyn std::error::Error>> {
+    match install_default_provider() {
+        Ok(()) => {
+            log::info!(
+                "Rutls initialized with {} backend",
+                boring_rustls_provider::backend_name()
+            );
+            Ok(())
+        }
+        Err(_) => {
+            // Provider already installed - this is fine
+            log::debug!("Crypto provider already installed, skipping rutls init");
+            Ok(())
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

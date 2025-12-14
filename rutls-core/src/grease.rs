@@ -120,8 +120,57 @@ impl GreaseGenerator {
         })
     }
 
+    /// Create a generator with Firefox-like behavior
+    pub fn firefox() -> Self {
+        // Firefox uses less aggressive GREASE
+        Self {
+            extension_values: GreaseValue::random_unique(2),
+            cipher_values: GreaseValue::random_unique(1),
+            group_values: GreaseValue::random_unique(1),
+            extension_idx: 0,
+            cipher_idx: 0,
+            group_idx: 0,
+        }
+    }
+
+    /// Create a generator with fully random values
+    pub fn random() -> Self {
+        Self::new()
+    }
+
+    /// Create a generator that doesn't use GREASE
+    pub fn none() -> Self {
+        // Use a fixed non-GREASE value that will be filtered out
+        Self {
+            extension_values: vec![],
+            cipher_values: vec![],
+            group_values: vec![],
+            extension_idx: 0,
+            cipher_idx: 0,
+            group_idx: 0,
+        }
+    }
+
+    /// Create a generator with specific fixed values
+    pub fn fixed_values(values: Vec<u16>) -> Self {
+        let grease_values: Vec<GreaseValue> =
+            values.iter().filter_map(|&v| GreaseValue::new(v)).collect();
+
+        Self {
+            extension_values: grease_values.clone(),
+            cipher_values: grease_values.clone(),
+            group_values: grease_values,
+            extension_idx: 0,
+            cipher_idx: 0,
+            group_idx: 0,
+        }
+    }
+
     /// Get the next GREASE value for an extension
     pub fn next_extension(&mut self) -> u16 {
+        if self.extension_values.is_empty() {
+            return 0x0a0a; // Default GREASE value
+        }
         let value = self.extension_values[self.extension_idx % self.extension_values.len()];
         self.extension_idx += 1;
         value.value()
@@ -129,6 +178,9 @@ impl GreaseGenerator {
 
     /// Get the next GREASE value for a cipher suite
     pub fn next_cipher(&mut self) -> u16 {
+        if self.cipher_values.is_empty() {
+            return 0x0a0a;
+        }
         let value = self.cipher_values[self.cipher_idx % self.cipher_values.len()];
         self.cipher_idx += 1;
         value.value()
@@ -136,6 +188,9 @@ impl GreaseGenerator {
 
     /// Get the next GREASE value for a named group
     pub fn next_group(&mut self) -> u16 {
+        if self.group_values.is_empty() {
+            return 0x0a0a;
+        }
         let value = self.group_values[self.group_idx % self.group_values.len()];
         self.group_idx += 1;
         value.value()

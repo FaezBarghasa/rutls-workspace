@@ -7,19 +7,19 @@ mod android;
 mod chrome;
 mod edge;
 mod firefox;
-mod ios;
 mod qq;
 mod randomized;
+mod safari;
 mod three_six_zero;
 
 pub use android::*;
 pub use chrome::*;
 pub use edge::*;
 pub use firefox::*;
-pub use ios::*;
-pub use qq::*;
-pub use randomized::*;
-pub use three_six_zero::*;
+pub use qq::qq_browser;
+pub use randomized::randomized;
+pub use safari::*;
+pub use three_six_zero::{browser_360, three_six_zero};
 
 use rutls_core::spec::ClientHelloSpec;
 
