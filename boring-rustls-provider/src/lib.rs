@@ -7,8 +7,10 @@
 //!
 //! ## Features
 //!
-//! - **tls12** (default): Enable TLS 1.2 cipher suites
-//! - **tls13** (default): Enable TLS 1.3 cipher suites
+//! - **boring-backend**: Use BoringSSL for crypto (requires libclang for bindgen)
+//! - **ring-backend** (default): Use ring for crypto (works on most systems)
+//! - **tls12**: Enable TLS 1.2 cipher suites
+//! - **tls13**: Enable TLS 1.3 cipher suites
 //! - **fips**: Enable FIPS-compliant mode (requires FIPS-certified BoringSSL build)
 //!
 //! ## Usage
@@ -25,29 +27,40 @@
 //!     .with_no_client_auth();
 //! ```
 
+#[cfg(feature = "boring")]
 mod aead;
+#[cfg(feature = "boring")]
 mod hash;
+#[cfg(feature = "boring")]
 mod hmac;
+#[cfg(feature = "boring")]
 mod hpke;
+#[cfg(feature = "boring")]
 mod kx;
+#[cfg(feature = "boring")]
 mod sign;
+#[cfg(feature = "boring")]
 mod verify;
 
+#[cfg(feature = "boring")]
 pub mod cipher;
+#[cfg(feature = "boring")]
 pub mod tls12;
+#[cfg(feature = "boring")]
 pub mod tls13;
 
 use once_cell::sync::Lazy;
-use rustls::crypto::{CryptoProvider, GetRandomFailed, KeyProvider, SecureRandom};
+use rustls::crypto::CryptoProvider;
 use std::sync::Arc;
 
-/// Returns a `CryptoProvider` backed by BoringSSL.
+/// Returns a `CryptoProvider` backed by BoringSSL (if available) or ring.
 ///
 /// This provider includes:
 /// - TLS 1.3 AEAD cipher suites (AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305)
 /// - TLS 1.2 cipher suites with ECDHE key exchange
 /// - X25519 and P-256 key exchange groups
 /// - RSA and ECDSA signature algorithms
+#[cfg(feature = "boring")]
 pub fn provider() -> Arc<CryptoProvider> {
     Arc::new(CryptoProvider {
         cipher_suites: cipher::DEFAULT_CIPHER_SUITES.to_vec(),
@@ -58,7 +71,14 @@ pub fn provider() -> Arc<CryptoProvider> {
     })
 }
 
+/// Returns the default ring-based CryptoProvider
+#[cfg(all(not(feature = "boring"), feature = "ring-backend"))]
+pub fn provider() -> Arc<CryptoProvider> {
+    Arc::new(rustls::crypto::ring::default_provider())
+}
+
 /// Returns a `CryptoProvider` with only TLS 1.3 cipher suites.
+#[cfg(feature = "boring")]
 pub fn tls13_provider() -> Arc<CryptoProvider> {
     Arc::new(CryptoProvider {
         cipher_suites: cipher::TLS13_CIPHER_SUITES.to_vec(),
@@ -69,24 +89,44 @@ pub fn tls13_provider() -> Arc<CryptoProvider> {
     })
 }
 
+#[cfg(all(not(feature = "boring"), feature = "ring-backend"))]
+pub fn tls13_provider() -> Arc<CryptoProvider> {
+    let ring_provider = rustls::crypto::ring::default_provider();
+    let tls13_suites: Vec<_> = ring_provider
+        .cipher_suites
+        .iter()
+        .filter(|s| matches!(s, rustls::SupportedCipherSuite::Tls13(_)))
+        .cloned()
+        .collect();
+
+    Arc::new(CryptoProvider {
+        cipher_suites: tls13_suites,
+        ..ring_provider
+    })
+}
+
 /// The default provider, lazily initialized.
 pub static DEFAULT_PROVIDER: Lazy<Arc<CryptoProvider>> = Lazy::new(provider);
 
 /// Secure random number generator using BoringSSL's RAND_bytes.
+#[cfg(feature = "boring")]
 #[derive(Debug)]
 pub struct BoringSecureRandom;
 
-impl SecureRandom for BoringSecureRandom {
-    fn fill(&self, buf: &mut [u8]) -> Result<(), GetRandomFailed> {
-        boring::rand::rand_bytes(buf).map_err(|_| GetRandomFailed)
+#[cfg(feature = "boring")]
+impl rustls::crypto::SecureRandom for BoringSecureRandom {
+    fn fill(&self, buf: &mut [u8]) -> Result<(), rustls::crypto::GetRandomFailed> {
+        boring::rand::rand_bytes(buf).map_err(|_| rustls::crypto::GetRandomFailed)
     }
 }
 
 /// Key provider that can load private keys for signing.
+#[cfg(feature = "boring")]
 #[derive(Debug)]
 pub struct BoringKeyProvider;
 
-impl KeyProvider for BoringKeyProvider {
+#[cfg(feature = "boring")]
+impl rustls::crypto::KeyProvider for BoringKeyProvider {
     fn load_private_key(
         &self,
         key_der: rustls_pki_types::PrivateKeyDer<'static>,
@@ -96,7 +136,23 @@ impl KeyProvider for BoringKeyProvider {
 }
 
 // Re-exports for convenience
+#[cfg(feature = "boring")]
 pub use aead::{Aes128Gcm, Aes256Gcm, ChaCha20Poly1305};
+#[cfg(feature = "boring")]
 pub use hash::{Sha256, Sha384, Sha512};
+#[cfg(feature = "boring")]
 pub use kx::{SECP256R1, SECP384R1, X25519};
+#[cfg(feature = "boring")]
 pub use sign::{EcdsaSigningKey, RsaSigningKey};
+
+/// Returns the name of the active crypto backend
+pub fn backend_name() -> &'static str {
+    #[cfg(feature = "boring")]
+    {
+        "BoringSSL"
+    }
+    #[cfg(all(not(feature = "boring"), feature = "ring-backend"))]
+    {
+        "ring"
+    }
+}

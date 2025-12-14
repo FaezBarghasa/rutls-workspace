@@ -5,6 +5,7 @@
 
 mod builder;
 mod config;
+mod handshake;
 
 pub use builder::ConfigBuilder;
 pub use config::ClientConfig;

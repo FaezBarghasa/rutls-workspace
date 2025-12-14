@@ -12,7 +12,7 @@ readme = "README.md"
 
 [features]
 default = ["tokio", "chrome", "firefox", "ios"]
-tokio = ["dep:tokio"]
+tokio = ["dep:tokio", "dep:tokio-rustls"]
 chrome = []
 firefox = []
 ios = []
@@ -26,6 +26,7 @@ rustls-pki-types = { workspace = true }
 webpki-roots = { workspace = true }
 tokio = { workspace = true, optional = true }
 log = { workspace = true }
+tokio-rustls = { workspace = true, optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util"] }

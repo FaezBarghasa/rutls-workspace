@@ -16,7 +16,6 @@ logging = ["log"]
 tls12 = []
 
 [dependencies]
-boring = { workspace = true }
 rustls = { workspace = true }
 rustls-pki-types = { workspace = true }
 log = { workspace = true, optional = true }

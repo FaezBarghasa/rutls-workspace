@@ -8,13 +8,16 @@ members = [
 
 [workspace.dependencies]
 # BoringSSL bindings
-boring = "4.19"
+# Note: If you get bindgen errors, try: BORING_BSSL_PATH=/path/to/prebuilt cargo build
+# Or set: LIBCLANG_PATH to your clang installation
+boring = { version = "4.9", optional = true }
 
 # Core dependencies
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "net"] }
-rustls = { version = "0.23", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
 rustls-pki-types = "1.2"
 webpki-roots = "0.26"
+tokio-rustls = "0.26"
 
 # Logging and utilities
 log = "0.4"
