@@ -1,20 +1,27 @@
 [package]
 name = "rutls-core"
 version = "0.23.0"
-edition = "2024"
-description = "A fork of Rustls that uses BoringSSL for crypto."
+edition = "2021"
+description = "Core TLS engine with fingerprint evasion support - based on rustls"
 license = "Apache-2.0 OR ISC OR MIT"
 repository = "https://github.com/jradford/rutls"
 homepage = "https://github.com/jradford/rutls"
-keywords = ["security", "tls", "rustls"]
+keywords = ["security", "tls", "rustls", "fingerprint"]
 categories = ["cryptography", "network-programming"]
 
 [features]
-default = ["std", "logging"]
+default = ["std", "logging", "tls12"]
 std = []
-logging = []
+logging = ["log"]
+tls12 = []
 
 [dependencies]
 boring = { workspace = true }
-log = "0.4"
-pki-types = "0.1"
+rustls = { workspace = true }
+rustls-pki-types = { workspace = true }
+log = { workspace = true, optional = true }
+zeroize = { workspace = true }
+rand = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

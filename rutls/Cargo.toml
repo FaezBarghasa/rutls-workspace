@@ -1,11 +1,31 @@
 [package]
 name = "rutls"
 version = "0.1.0"
-edition = "2024"
-description = "A Rust implementation of uTLS."
+edition = "2021"
+description = "TLS client with fingerprint evasion support - Rust port of uTLS"
 license = "Apache-2.0 OR ISC OR MIT"
-repository = "https://github.com/jradford/rustls"
+repository = "https://github.com/jradford/rutls"
+homepage = "https://github.com/jradford/rutls"
+keywords = ["security", "tls", "utls", "fingerprint", "evasion"]
+categories = ["cryptography", "network-programming"]
+readme = "README.md"
+
+[features]
+default = ["tokio", "chrome", "firefox", "ios"]
+tokio = ["dep:tokio"]
+chrome = []
+firefox = []
+ios = []
+safari = []
 
 [dependencies]
 rutls-core = { workspace = true }
-tokio = { workspace = true }
+boring-rustls-provider = { path = "../boring-rustls-provider" }
+rustls = { workspace = true }
+rustls-pki-types = { workspace = true }
+webpki-roots = { workspace = true }
+tokio = { workspace = true, optional = true }
+log = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util"] }

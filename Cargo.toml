@@ -1,12 +1,28 @@
 [workspace]
+resolver = "2"
 members = [
     "rutls",
     "rutls-core",
     "boring-rustls-provider",
 ]
-resolver = "2"
 
 [workspace.dependencies]
+# BoringSSL bindings
 boring = "4.19"
+
+# Core dependencies
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "net"] }
+rustls = { version = "0.23", default-features = false }
+rustls-pki-types = "1.2"
+webpki-roots = "0.26"
+
+# Logging and utilities
+log = "0.4"
+zeroize = "1.7"
+once_cell = "1.19"
+subtle = "2.5"
+rand = "0.8"
+
+# Internal workspace dependencies
 rutls-core = { path = "./rutls-core" }
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+boring-rustls-provider = { path = "./boring-rustls-provider" }
