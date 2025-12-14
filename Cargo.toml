@@ -3,4 +3,23 @@ name = "rutls-workspace"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+[workspace]
+resolver = "2"
+members = [
+    "rutls",
+    "rutls-core",
+    "boring-rustls-provider"
+]
+
+# Optional: Shared settings for all your crates to keep versions in sync
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+# Define versions once here, so all 3 crates use the exact same versions
+boring = "4.19"
+tokio = { version = "1", features = ["full"] }
+rutls-core = { path = "./rutls-core" }
+boring-rustls-provider = { path = "./boring-rustls-provider" }
