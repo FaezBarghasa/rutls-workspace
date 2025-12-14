@@ -1,0 +1,20 @@
+[package]
+name = "rutls-core"
+version = "0.23.0"
+edition = "2024"
+description = "A fork of Rustls that uses BoringSSL for crypto."
+license = "Apache-2.0 OR ISC OR MIT"
+repository = "https://github.com/jradford/rutls"
+homepage = "https://github.com/jradford/rutls"
+keywords = ["security", "tls", "rustls"]
+categories = ["cryptography", "network-programming"]
+
+[features]
+default = ["std", "logging"]
+std = []
+logging = []
+
+[dependencies]
+boring = { workspace = true }
+log = "0.4"
+pki-types = "0.1"

@@ -1,0 +1,14 @@
+[package]
+name = "boring-rustls-provider"
+version = "0.1.0"
+edition = "2024"
+description = "A rustls-provider implementation using BoringSSL."
+license = "Apache-2.0 OR ISC OR MIT"
+repository = "https://github.com/jradford/rutls"
+homepage = "https://github.com/jradford/rutls"
+keywords = ["security", "tls", "rustls", "boring"]
+categories = ["cryptography", "network-programming"]
+
+[dependencies]
+rutls-core = { workspace = true }
+boring = { workspace = true }

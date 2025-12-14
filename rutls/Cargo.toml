@@ -1,0 +1,11 @@
+[package]
+name = "rutls"
+version = "0.1.0"
+edition = "2024"
+description = "A Rust implementation of uTLS."
+license = "Apache-2.0 OR ISC OR MIT"
+repository = "https://github.com/jradford/rustls"
+
+[dependencies]
+rutls-core = { workspace = true }
+tokio = { workspace = true }
