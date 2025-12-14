@@ -27,6 +27,7 @@ webpki-roots = { workspace = true }
 tokio = { workspace = true, optional = true }
 log = { workspace = true }
 tokio-rustls = { workspace = true, optional = true }
+rand = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util"] }

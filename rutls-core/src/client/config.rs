@@ -47,6 +47,11 @@ impl ClientConfig {
         &self.inner
     }
 
+    /// Get a clone of the Arc<rustls::ClientConfig>
+    pub fn inner_arc(&self) -> Arc<rustls::ClientConfig> {
+        Arc::clone(&self.inner)
+    }
+
     /// Get the crypto provider
     pub fn crypto_provider(&self) -> &Arc<CryptoProvider> {
         &self.crypto_provider

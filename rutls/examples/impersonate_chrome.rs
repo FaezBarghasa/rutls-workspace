@@ -42,13 +42,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Print some fingerprint info
-    if let Some(fp) = connector.fingerprint() {
+    if let Some(source) = connector.spec_source() {
+        let spec = source.get_spec();
         println!("\nFingerprint info:");
-        println!("  Cipher suites: {} ciphers", fp.cipher_suites.len());
-        println!("  Extensions: {} extensions", fp.extensions.len());
+        println!("  Cipher suites: {} ciphers", spec.cipher_suites.len());
+        println!("  Extensions: {} extensions", spec.extensions.len());
         println!(
             "  ALPN: {:?}",
-            fp.alpn_protocols
+            spec.alpn_protocols
                 .iter()
                 .map(|p| String::from_utf8_lossy(p).to_string())
                 .collect::<Vec<_>>()

@@ -498,6 +498,7 @@ version = "0.1.0"
 dependencies = [
  "boring-rustls-provider",
  "log",
+ "rand",
  "rustls",
  "rustls-pki-types",
  "rutls-core",

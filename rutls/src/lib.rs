@@ -42,10 +42,15 @@ pub mod presets;
 pub mod spec;
 
 // Re-exports from rutls-core
-pub use rutls_core::{ClientConfig, ClientHelloSpec, ConfigBuilder, ExtensionId, GreaseStyle};
+pub use rutls_core::{
+    ClientConfig, ClientConnection, ClientHelloSpec, ConfigBuilder, ExtensionId, GreaseStyle,
+};
 
 // Re-export crypto provider
 pub use boring_rustls_provider::provider as boring_provider;
+
+// Re-export connector types
+pub use connector::SpecSource;
 
 /// Prelude module for convenient imports
 pub mod prelude {

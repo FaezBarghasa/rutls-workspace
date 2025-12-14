@@ -18,5 +18,5 @@ pub mod grease;
 pub mod spec;
 
 // Re-exports
-pub use client::{ClientConfig, ConfigBuilder};
+pub use client::{ClientConfig, ClientConnection, ConfigBuilder};
 pub use spec::{ClientHelloSpec, ExtensionId, GreaseStyle};
