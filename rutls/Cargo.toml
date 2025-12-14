@@ -13,6 +13,7 @@ readme = "README.md"
 [features]
 default = ["tokio", "chrome", "firefox", "ios"]
 tokio = ["dep:tokio", "dep:tokio-rustls"]
+quic = ["dep:quiche"]
 chrome = []
 firefox = []
 ios = []
@@ -28,6 +29,8 @@ tokio = { workspace = true, optional = true }
 log = { workspace = true }
 tokio-rustls = { workspace = true, optional = true }
 rand = { workspace = true }
+quiche = { workspace = true, optional = true }
+
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util"] }

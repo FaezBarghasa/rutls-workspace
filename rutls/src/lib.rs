@@ -41,6 +41,9 @@ pub mod connector;
 pub mod presets;
 pub mod spec;
 
+#[cfg(feature = "quic")]
+pub mod quic;
+
 // Re-exports from rutls-core
 pub use rutls_core::{
     ClientConfig, ClientConnection, ClientHelloSpec, ConfigBuilder, ExtensionId, GreaseStyle,

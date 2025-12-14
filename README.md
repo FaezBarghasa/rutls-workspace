@@ -11,6 +11,7 @@
 - ⚡ **Async Support**: Full async support with Tokio
 - 🔀 **GREASE Support**: Automatic GREASE value injection for anti-ossification
 - 🚀 **Dynamic Per-Connection Fingerprinting**: Change fingerprints without rebuilding config
+- 🌐 **QUIC/HTTP3 Support**: HTTP/3 connections via quiche with single-BoringSSL linkage (optional)
 
 ## Architecture
 
@@ -169,6 +170,54 @@ cargo run --example impersonate_chrome
 
 # Randomized fingerprints
 cargo run --example randomized_fingerprints
+
+# Android H3 fingerprint check (requires quic feature)
+cargo run --example check_android_h3 --features quic
+```
+
+## QUIC/HTTP3 Support
+
+Rutls supports QUIC/HTTP3 connections via the `quiche` library with enforced single-BoringSSL linkage:
+
+```rust
+use rutls::presets;
+use rutls::quic::RutlsQuicClient;
+
+// Enable the quic feature in Cargo.toml
+// rutls = { version = "0.1", features = ["quic"] }
+
+// Create QUIC client with Android fingerprint
+let spec = presets::android_11_okhttp();
+let scid = quiche::ConnectionId::from_ref(&[0xba; 16]);
+let local = "127.0.0.1:0".parse()?;
+let peer = "93.184.216.34:443".parse()?;
+
+let client = RutlsQuicClient::new(
+    spec,
+    scid.into_owned(),
+    local,
+    peer,
+    Some("example.com"),
+)?;
+
+// Access the underlying quiche connection
+let conn = client.connection_mut();
+// ... drive the QUIC state machine
+```
+
+**Key Features**:
+
+- Single BoringSSL linkage (no symbol conflicts)
+- Fingerprint-aware QUIC configuration
+- Cipher suite mapping to OpenSSL format
+- GREASE support in QUIC
+- ALPN protocol configuration
+
+**Enable QUIC**:
+
+```toml
+[dependencies]
+rutls = { version = "0.1", features = ["quic"] }
 ```
 
 ## Testing
