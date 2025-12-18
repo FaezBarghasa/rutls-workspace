@@ -4,8 +4,6 @@ version = "0.1.0"
 edition = "2021"
 description = "A rustls CryptoProvider implementation using BoringSSL via the boring crate"
 license = "Apache-2.0 OR ISC OR MIT"
-repository = "https://github.com/jradford/rutls"
-homepage = "https://github.com/jradford/rutls"
 keywords = ["security", "tls", "rustls", "boringssl", "crypto"]
 categories = ["cryptography", "network-programming"]
 
@@ -20,7 +18,8 @@ tls13 = []
 fips = ["boring?/fips"]
 
 [dependencies]
-boring = { version = "4.9", optional = true }
+boring = { version = "4.19.0", optional = true }
+ring = { version = "0.17.8", optional = true }
 rustls = { workspace = true }
 rustls-pki-types = { workspace = true }
 zeroize = { workspace = true }

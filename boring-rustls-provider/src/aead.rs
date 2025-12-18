@@ -1,22 +1,18 @@
 //! AEAD (Authenticated Encryption with Associated Data) implementations using BoringSSL.
 //!
-//! Provides AES-128-GCM, AES-256-GCM, and ChaCha20-Poly1305 using BoringSSL's EVP_AEAD API
-//! via the safe `boring::symm` wrappers.
+//! Provides AES-128-GCM, AES-256-GCM, and ChaCha20-Poly1305 using BoringSSL's high-level AEAD API.
 
-use boring::symm::{Cipher, Crypter, Mode};
+use boring::symm::{aead_open, aead_seal, Cipher};
 use rustls::crypto::cipher::{
-    make_tls13_aad, AeadKey, BorrowedPayload, InboundOpaqueMessage, InboundPlainMessage, Iv,
-    MessageDecrypter, MessageEncrypter, OutboundOpaqueMessage, OutboundPlainMessage,
-    PrefixedPayload, Tls13AeadAlgorithm, UnsupportedOperationError,
+    make_tls13_aad, AeadKey, InboundOpaqueMessage, InboundPlainMessage, Iv, MessageDecrypter,
+    MessageEncrypter, OutboundOpaqueMessage, OutboundPlainMessage, Tls13AeadAlgorithm,
+    UnsupportedOperationError,
 };
 use rustls::{ConnectionTrafficSecrets, ContentType, ProtocolVersion};
 use zeroize::Zeroizing;
 
 /// Tag size for GCM and ChaCha20-Poly1305 (16 bytes = 128 bits)
 const TAG_LEN: usize = 16;
-
-/// Nonce size for AES-GCM (12 bytes = 96 bits)
-const GCM_NONCE_LEN: usize = 12;
 
 /// AES-128-GCM AEAD algorithm
 #[derive(Debug)]
@@ -121,33 +117,8 @@ impl BoringAeadEncrypter {
     }
 
     fn seal(&self, nonce: &[u8], aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, rustls::Error> {
-        let mut crypter = Crypter::new(self.cipher, Mode::Encrypt, &self.key, Some(nonce))
-            .map_err(|_| rustls::Error::EncryptError)?;
-
-        crypter
-            .aad_update(aad)
-            .map_err(|_| rustls::Error::EncryptError)?;
-
-        // Output buffer needs room for ciphertext + tag
-        let mut output = vec![0u8; plaintext.len() + TAG_LEN + self.cipher.block_size()];
-        let mut count = crypter
-            .update(plaintext, &mut output)
-            .map_err(|_| rustls::Error::EncryptError)?;
-
-        count += crypter
-            .finalize(&mut output[count..])
-            .map_err(|_| rustls::Error::EncryptError)?;
-
-        // Get the authentication tag
-        let mut tag = [0u8; TAG_LEN];
-        crypter
-            .get_tag(&mut tag)
-            .map_err(|_| rustls::Error::EncryptError)?;
-
-        output.truncate(count);
-        output.extend_from_slice(&tag);
-
-        Ok(output)
+        aead_seal(self.cipher, &self.key, Some(nonce), aad, plaintext)
+            .map_err(|_| rustls::Error::EncryptError)
     }
 }
 
@@ -204,33 +175,14 @@ impl BoringAeadDecrypter {
         aad: &[u8],
         ciphertext_with_tag: &[u8],
     ) -> Result<Vec<u8>, rustls::Error> {
-        if ciphertext_with_tag.len() < TAG_LEN {
-            return Err(rustls::Error::DecryptError);
-        }
-
-        let (ciphertext, tag) = ciphertext_with_tag.split_at(ciphertext_with_tag.len() - TAG_LEN);
-
-        let mut crypter = Crypter::new(self.cipher, Mode::Decrypt, &self.key, Some(nonce))
-            .map_err(|_| rustls::Error::DecryptError)?;
-
-        crypter
-            .set_tag(tag)
-            .map_err(|_| rustls::Error::DecryptError)?;
-        crypter
-            .aad_update(aad)
-            .map_err(|_| rustls::Error::DecryptError)?;
-
-        let mut output = vec![0u8; ciphertext.len() + self.cipher.block_size()];
-        let mut count = crypter
-            .update(ciphertext, &mut output)
-            .map_err(|_| rustls::Error::DecryptError)?;
-
-        count += crypter
-            .finalize(&mut output[count..])
-            .map_err(|_| rustls::Error::DecryptError)?;
-
-        output.truncate(count);
-        Ok(output)
+        aead_open(
+            self.cipher,
+            &self.key,
+            Some(nonce),
+            aad,
+            ciphertext_with_tag,
+        )
+        .map_err(|_| rustls::Error::DecryptError)
     }
 }
 

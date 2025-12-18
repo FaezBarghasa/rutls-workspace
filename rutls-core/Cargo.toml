@@ -4,8 +4,6 @@ version = "0.23.0"
 edition = "2021"
 description = "Core TLS engine with fingerprint evasion support - based on rustls"
 license = "Apache-2.0 OR ISC OR MIT"
-repository = "https://github.com/jradford/rutls"
-homepage = "https://github.com/jradford/rutls"
 keywords = ["security", "tls", "rustls", "fingerprint"]
 categories = ["cryptography", "network-programming"]
 

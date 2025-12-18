@@ -10,10 +10,10 @@ members = [
 # BoringSSL bindings
 # Note: If you get bindgen errors, try: BORING_BSSL_PATH=/path/to/prebuilt cargo build
 # Or set: LIBCLANG_PATH to your clang installation
-boring = "4.9"
+boring = "4.19.0"
 
 # Core dependencies
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "net"] }
+tokio = { version = "1.28", features = ["macros", "rt-multi-thread", "io-util", "net"] }
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
 rustls-pki-types = "1.2"
 webpki-roots = "0.26"
@@ -29,7 +29,7 @@ rand = "0.8"
 # QUIC/HTTP3 support
 # CRITICAL: Use boringssl-boring-crate feature to share our workspace boring crate
 # This prevents symbol conflicts and binary bloat from multiple BoringSSL copies
-quiche = { version = "0.22", default-features = false, features = ["boringssl-boring-crate", "ffi"] }
+quiche = { version = "0.21.0", default-features = false, features = ["boringssl-boring-crate", "ffi"] }
 
 
 # Internal workspace dependencies

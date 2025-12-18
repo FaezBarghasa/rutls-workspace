@@ -83,6 +83,7 @@ dependencies = [
  "boring",
  "log",
  "once_cell",
+ "ring",
  "rustls",
  "rustls-pki-types",
  "subtle",
@@ -120,12 +121,6 @@ dependencies = [
  "libc",
  "shlex",
 ]
-
-[[package]]
-name = "cdylib-link-lines"
-version = "0.1.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d98eabef08bbdf5afd0b9c0cabb1ac335f7c70447ef095eed85dffd9628b20bc"
 
 [[package]]
 name = "cexpr"
@@ -399,12 +394,11 @@ dependencies = [
 
 [[package]]
 name = "quiche"
-version = "0.22.0"
+version = "0.21.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "28e5a763fecb47867bd3720f69ec87031ff42fda1dc88be2cb5fbb3a558fa5e4"
+checksum = "f7986f11a8f2c63ade53d9ce49ce46d912c8d4770defbb117e16fafae76d8b5e"
 dependencies = [
  "boring",
- "cdylib-link-lines",
  "cmake",
  "either",
  "foreign-types-shared",

@@ -6,6 +6,7 @@
 mod builder;
 mod config;
 mod connection;
+mod handshake;
 
 pub use builder::{ConfigBuilder, ConfigError};
 pub use config::ClientConfig;
