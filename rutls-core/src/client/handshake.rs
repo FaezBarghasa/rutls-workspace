@@ -22,7 +22,7 @@ impl ExtensionBuilder {
 
     pub fn encode_server_name(&self, server_name: &ServerName) -> Vec<u8> {
         let mut buf = Vec::new();
-        let name_bytes = server_name.as_ref().as_bytes();
+        let name_str = server_name.to_str(); let name_bytes = name_str.as_bytes();
 
         // server_name_list length
         let list_len = 1 + 2 + name_bytes.len();

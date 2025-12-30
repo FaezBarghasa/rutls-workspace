@@ -74,7 +74,7 @@ pub fn provider() -> Arc<CryptoProvider> {
 /// Returns the default ring-based CryptoProvider
 #[cfg(all(not(feature = "boring-backend"), feature = "ring-backend"))]
 pub fn provider() -> Arc<CryptoProvider> {
-    rustls::crypto::ring::default_provider()
+    rustls::crypto::ring::default_provider().into()
 }
 
 /// Returns a `CryptoProvider` with only TLS 1.3 cipher suites.
@@ -95,7 +95,7 @@ pub fn tls13_provider() -> Arc<CryptoProvider> {
     let tls13_suites: Vec<_> = ring_provider
         .cipher_suites
         .iter()
-        .filter(|s| s.is_for_tls13())
+        .filter(|s| matches!(**s, rustls::SupportedCipherSuite::Tls13(_)))
         .cloned()
         .collect();
 
